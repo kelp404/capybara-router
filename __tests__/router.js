@@ -1,5 +1,5 @@
 const React = require('react');
-const renderer = require('react-test-renderer');
+const {render, act} = require('@testing-library/react');
 const history = require('history');
 const Router = require('../lib/router');
 const Route = require('../lib/route');
@@ -9,17 +9,6 @@ const historyActions = require('../lib/constants/history-actions');
 
 let router;
 beforeEach(() => {
-  global.location = {
-    hash: '',
-    host: 'localhost:8000',
-    hostname: 'localhost',
-    href: 'http://localhost:8000',
-    origin: 'http://localhost:8000',
-    pathname: '/',
-    port: '8000',
-    protocol: 'http:',
-    search: '',
-  };
   router = new Router({
     history: history.createMemoryHistory({initialEntries: ['/']}),
     routes: [
@@ -228,230 +217,215 @@ test('Start dispatch routes and cancel it.', () => {
   expect(onChangeStart).toHaveBeenCalled();
 });
 
-test('Start dispatch routes.', () => {
+test('Start dispatch routes.', async () => {
   const onChangeStart = jest.fn((action, toState, fromState, next) => next());
   const onChangeSuccess = jest.fn(() => {});
   const onChangeError = jest.fn(() => {});
   const unsubscribeChangeStart = router.listen('ChangeStart', onChangeStart);
   const unsubscribeChangeSuccess = router.listen('ChangeSuccess', onChangeSuccess);
   const unsubscribeChangeError = router.listen('ChangeError', onChangeError);
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(result => {
-    unsubscribeChangeStart();
-    unsubscribeChangeSuccess();
-    unsubscribeChangeError();
-    expect(typeof result[5].key).toBe('string');
-    delete result[5].key;
-    expect(onChangeStart).toHaveBeenCalled();
-    expect(onChangeSuccess).toHaveBeenCalled();
-    expect(onChangeError).not.toHaveBeenCalled();
-    expect(result).toMatchSnapshot();
-    expect(component.toJSON()).toMatchSnapshot();
-  });
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  const result = await act(() => router.promise);
+  unsubscribeChangeStart();
+  unsubscribeChangeSuccess();
+  unsubscribeChangeError();
+  expect(typeof result[5].key).toBe('string');
+  delete result[5].key;
+  expect(onChangeStart).toHaveBeenCalled();
+  expect(onChangeSuccess).toHaveBeenCalled();
+  expect(onChangeError).not.toHaveBeenCalled();
+  expect(result).toMatchSnapshot();
+  expect(asFragment()).toMatchSnapshot();
 });
 
-test('Call onEnter() of the route when the router was started.', () => {
+test('Call onEnter() of the route when the router was started.', async () => {
   jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
   router.routes[0].onEnter = jest.fn(() => {});
-  renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    expect(router.routes[0].onEnter).toHaveBeenCalledWith({
-      key: 0.1.toString(36),
-      params: {},
-    });
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  expect(router.routes[0].onEnter).toHaveBeenCalledWith({
+    key: 0.1.toString(36),
+    params: {},
   });
 });
 
-test('Render the error component when the router was started with error.', () => {
+test('Render the error component when the router was started with error.', async () => {
   router.routes[0].resolve = {
     error: () => Promise.reject(new Error()),
   };
   router.start();
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    expect(router.views[0].name).toBeNull();
-    expect(component.toJSON()).toMatchSnapshot();
-  });
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  expect(router.views[0].name).toBeNull();
+  expect(asFragment()).toMatchSnapshot();
 });
 
-test('Go to a page and cancel it.', () => {
+test('Go to a page and cancel it.', async () => {
   router.start();
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
   const onChangeStart = jest.fn(action => {
     expect(action).toBe(historyActions.PUSH);
   });
   const onChangeError = jest.fn(() => {});
   const unsubscribeChangeStart = router.listen('ChangeStart', onChangeStart);
   const unsubscribeChangeError = router.listen('ChangeError', onChangeError);
-  renderer.create(<RouterView>Loading</RouterView>);
   router.go('/login');
   unsubscribeChangeStart();
   unsubscribeChangeError();
   expect(onChangeStart).toHaveBeenCalled();
 });
 
-test('Go to a page.', () => {
+test('Go to a page.', async () => {
   const onChangeStart = jest.fn((action, toState, fromState, next) => next());
   const onChangeSuccess = jest.fn(() => {});
   const onChangeError = jest.fn(() => {});
   const unsubscribeChangeStart = router.listen('ChangeStart', onChangeStart);
   const unsubscribeChangeSuccess = router.listen('ChangeSuccess', onChangeSuccess);
   const unsubscribeChangeError = router.listen('ChangeError', onChangeError);
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    router.go('/login');
-    router.promise.then(result => {
-      unsubscribeChangeStart();
-      unsubscribeChangeSuccess();
-      unsubscribeChangeError();
-      expect(typeof result[5].key).toBe('string');
-      delete result[5].key;
-      expect(onChangeStart).toHaveBeenCalled();
-      expect(onChangeSuccess).toHaveBeenCalled();
-      expect(onChangeError).not.toHaveBeenCalled();
-      expect(result).toMatchSnapshot();
-      expect(component.toJSON()).toMatchSnapshot();
-    });
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  router.go('/login');
+  const result = await act(() => router.promise);
+  unsubscribeChangeStart();
+  unsubscribeChangeSuccess();
+  unsubscribeChangeError();
+  expect(typeof result[5].key).toBe('string');
+  delete result[5].key;
+  expect(onChangeStart).toHaveBeenCalled();
+  expect(onChangeSuccess).toHaveBeenCalled();
+  expect(onChangeError).not.toHaveBeenCalled();
+  expect(result).toMatchSnapshot();
+  expect(asFragment()).toMatchSnapshot();
+});
+
+test('Go to a page with reload.', async () => {
+  router.start();
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  router.go('/login', {reload: true});
+  expect(router.isReloadNextHistoryChange).toBe(false);
+  await act(() => router.promise);
+});
+
+test('Call onEnter() of the route when the history was changed.', async () => {
+  router.start();
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
+  router.routes[1].onEnter = jest.fn(() => {});
+  router.go('/login');
+  await act(() => router.promise);
+  expect(router.routes[1].onEnter).toHaveBeenCalledWith({
+    key: 0.1.toString(36),
+    params: {},
   });
 });
 
-test('Go to a page with reload.', () => {
-  router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    router.go('/login', {reload: true});
-    expect(router.isReloadNextHistoryChange).toBe(false);
-  });
-});
-
-test('Call onEnter() of the route when the history was changed.', () => {
-  router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
-    router.routes[1].onEnter = jest.fn(() => {});
-    router.go('/login');
-    return router.promise;
-  })
-    .then(() => {
-      expect(router.routes[1].onEnter).toHaveBeenCalledWith({
-        key: 0.1.toString(36),
-        params: {},
-      });
-    });
-});
-
-test('Render the error component when the history was changed with error.', () => {
+test('Render the error component when the history was changed with error.', async () => {
   router.routes[1].resolve = {error: () => Promise.reject(new Error())};
   router.start();
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
-    router.routes[1].onEnter = jest.fn(() => {});
-    router.go('/login');
-    return router.promise;
-  })
-    .then(() => {
-      expect(router.views[0].name).toBeNull();
-      expect(component.toJSON()).toMatchSnapshot();
-    });
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
+  router.routes[1].onEnter = jest.fn(() => {});
+  router.go('/login');
+  await act(() => router.promise);
+  expect(router.views[0].name).toBeNull();
+  expect(asFragment()).toMatchSnapshot();
 });
 
-test('Reload the page and cancel it.', () => {
+test('Reload the page and cancel it.', async () => {
   router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    const onChangeStart = jest.fn(action => {
-      expect(action).toBe(historyActions.RELOAD);
-    });
-    const onChangeStartB = jest.fn(() => {});
-    const onChangeError = jest.fn(() => {});
-    const unsubscribeChangeStart = router.listen('ChangeStart', onChangeStart);
-    const unsubscribeChangeStartB = router.listen('ChangeStart', onChangeStartB);
-    const unsubscribeChangeError = router.listen('ChangeError', onChangeError);
-    unsubscribeChangeStartB();
-    router.reload();
-    unsubscribeChangeStart();
-    unsubscribeChangeError();
-    expect(onChangeStart).toHaveBeenCalled();
-    expect(onChangeStartB).not.toHaveBeenCalled();
-    expect(onChangeError).not.toHaveBeenCalled();
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  const onChangeStart = jest.fn(action => {
+    expect(action).toBe(historyActions.RELOAD);
   });
-});
-
-test('Reload the page.', () => {
-  router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
+  const onChangeStartB = jest.fn(() => {});
+  const onChangeError = jest.fn(() => {});
+  const unsubscribeChangeStart = router.listen('ChangeStart', onChangeStart);
+  const unsubscribeChangeStartB = router.listen('ChangeStart', onChangeStartB);
+  const unsubscribeChangeError = router.listen('ChangeError', onChangeError);
+  unsubscribeChangeStartB();
   router.reload();
-  return router.promise.then(result => {
-    expect(typeof result[5].key).toBe('string');
-    delete result[5].key;
-    expect(result).toMatchSnapshot();
-  });
+  unsubscribeChangeStart();
+  unsubscribeChangeError();
+  expect(onChangeStart).toHaveBeenCalled();
+  expect(onChangeStartB).not.toHaveBeenCalled();
+  expect(onChangeError).not.toHaveBeenCalled();
 });
 
-test('Render the error component when reload with error.', () => {
+test('Reload the page.', async () => {
   router.start();
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
-    jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
-    router.routes[0].resolve = {
-      error: () => Promise.reject(new Error()),
-    };
-    router.routes[0].onEnter = jest.fn(() => {});
-    router.reload();
-    return router.promise;
-  })
-    .then(() => {
-      expect(router.views[0].name).toBeNull();
-      expect(component.toJSON()).toMatchSnapshot();
-    });
+  render(<RouterView>Loading</RouterView>);
+  router.reload();
+  const result = await act(() => router.promise);
+  expect(typeof result[5].key).toBe('string');
+  delete result[5].key;
+  expect(result).toMatchSnapshot();
 });
 
-test('Get an error when reload the page.', () => {
+test('Render the error component when reload with error.', async () => {
+  router.start();
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  jest.spyOn(Math, 'random').mockImplementation(() => 0.1);
+  router.routes[0].resolve = {
+    error: () => Promise.reject(new Error()),
+  };
+  router.routes[0].onEnter = jest.fn(() => {});
+  router.reload();
+  await act(() => router.promise);
+  expect(router.views[0].name).toBeNull();
+  expect(asFragment()).toMatchSnapshot();
+});
+
+test('Get an error when reload the page.', async () => {
   jest.spyOn(require('../lib/utils'), 'fetchResolveData')
     .mockImplementation(() => Promise.reject(new Error()));
   const onChangeError = jest.fn(() => {});
   const unsubscribe = router.listen('ChangeError', onChangeError);
   router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
+  render(<RouterView>Loading</RouterView>);
   router.reload();
-  return router.promise.finally(() => {
-    unsubscribe();
-    expect(onChangeError).toHaveBeenCalled();
-  });
+  await act(() => router.promise);
+  unsubscribe();
+  expect(onChangeError).toHaveBeenCalled();
 });
 
-test('Get a null error when reload the page.', () => {
+test('Get a null error when reload the page.', async () => {
   jest.spyOn(require('../lib/utils'), 'fetchResolveData')
     .mockImplementation(() => Promise.reject(new errors.URLChangedError()));
   const onChangeError = jest.fn(() => {});
   const unsubscribe = router.listen('ChangeError', onChangeError);
   router.start();
-  renderer.create(<RouterView>Loading</RouterView>);
+  render(<RouterView>Loading</RouterView>);
   router.reload();
-  return router.promise.finally(() => {
-    unsubscribe();
-    expect(onChangeError).not.toHaveBeenCalled();
-  });
+  await act(() => router.promise);
+  unsubscribe();
+  expect(onChangeError).not.toHaveBeenCalled();
 });
 
-test('Render the error page.', () => {
+test('Render the error page.', async () => {
   router.start();
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  act(() => {
     router.renderError(new Error('error'));
-    expect(router.views[0].name).toBeNull();
-    expect(component.toJSON()).toMatchSnapshot();
   });
+  expect(router.views[0].name).toBeNull();
+  expect(asFragment()).toMatchSnapshot();
 });
 
-test('Render the error page without the error component.', () => {
+test('Render the error page without the error component.', async () => {
   delete router.errorComponent;
   router.start();
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  return router.promise.then(() => {
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
+  act(() => {
     router.renderError(new Error('error'));
-    expect(router.views[0].name).toEqual('home');
-    expect(component.toJSON()).toMatchSnapshot();
   });
+  expect(router.views[0].name).toEqual('home');
+  expect(asFragment()).toMatchSnapshot();
 });

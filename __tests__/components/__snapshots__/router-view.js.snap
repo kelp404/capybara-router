@@ -1,11 +1,17 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`RouterView component render with a child component. 1`] = `
-<div
-  className="head"
->
-  child
-</div>
+<DocumentFragment>
+  <div
+    class="head"
+  >
+    child
+  </div>
+</DocumentFragment>
 `;
 
-exports[`RouterView component render. 1`] = `"Loading"`;
+exports[`RouterView component render. 1`] = `
+<DocumentFragment>
+  Loading
+</DocumentFragment>
+`;

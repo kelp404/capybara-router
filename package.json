@@ -37,7 +37,7 @@
     "prop-types": "15.8.1"
   },
   "peerDependencies": {
-    "react": "^17.0.0 || ^18.0.0"
+    "react": "^17.0.0 || ^18.0.0 || ^19.0.0"
   },
   "devDependencies": {
     "@babel/core": "8.1.0",
@@ -47,6 +47,8 @@
     "@babel/preset-react": "8.0.1",
     "@eslint/compat": "2.1.1",
     "@kelp404/changelog.config": "0.1.0",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
     "axios": "1.21.0",
     "babel-loader": "10.1.1",
     "classnames": "2.5.1",
@@ -61,14 +63,23 @@
     "express": "5.3.0",
     "globals": "17.14.0",
     "jest": "30.5.2",
+    "jest-environment-jsdom": "30.5.2",
     "nodemon": "3.1.14",
     "npm-check-updates": "23.1.1",
     "nprogress": "0.2.0",
-    "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "react-test-renderer": "18.3.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
     "webpack": "5.112.2",
     "webpack-cli": "7.3.1",
     "webpack-dev-server": "5.2.7"
+  },
+  "jest": {
+    "testEnvironment": "jsdom",
+    "testEnvironmentOptions": {
+      "url": "http://localhost:8000/"
+    },
+    "setupFiles": [
+      "<rootDir>/jest.setup.js"
+    ]
   }
 }

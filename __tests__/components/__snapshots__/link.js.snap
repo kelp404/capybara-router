@@ -1,19 +1,21 @@
 // Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
 
 exports[`Link component render with object props. 1`] = `
-<a
-  href="/web?index=0"
-  onClick={[Function]}
->
-  Web
-</a>
+<DocumentFragment>
+  <a
+    href="/web?index=0"
+  >
+    Web
+  </a>
+</DocumentFragment>
 `;
 
 exports[`Link component render. 1`] = `
-<a
-  href="https://github.com"
-  onClick={[Function]}
->
-  GitHub
-</a>
+<DocumentFragment>
+  <a
+    href="https://github.com"
+  >
+    GitHub
+  </a>
+</DocumentFragment>
 `;

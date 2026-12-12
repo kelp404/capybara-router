@@ -1,22 +1,11 @@
 const React = require('react');
-const renderer = require('react-test-renderer');
+const {render, act} = require('@testing-library/react');
 const history = require('history');
 const Router = require('../lib/router');
 const RouterView = require('../lib/components/router-view');
 
 let router;
 beforeEach(() => {
-  global.location = {
-    hash: '',
-    host: 'localhost:8000',
-    hostname: 'localhost',
-    href: 'http://localhost:8000/base',
-    origin: 'http://localhost:8000',
-    pathname: '/base',
-    port: '8000',
-    protocol: 'http:',
-    search: '',
-  };
   router = new Router({
     history: history.createMemoryHistory({initialEntries: ['/base']}),
     routes: [
@@ -39,50 +28,42 @@ beforeEach(() => {
 });
 afterEach(() => jest.restoreAllMocks());
 
-test('Dispatch a route whose router view is not registered yet.', () => {
+test('Dispatch a route whose router view is not registered yet.', async () => {
   const onChangeError = jest.fn(() => {});
   const onChangeSuccess = jest.fn(() => {});
   router.listen('ChangeError', onChangeError);
   router.listen('ChangeSuccess', onChangeSuccess);
-  renderer.create(<RouterView>Loading</RouterView>);
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
 
-  return router.promise
-    .then(() => {
-      // Drop the events of the initial navigation to "base".
-      onChangeSuccess.mockClear();
-      router.go({name: 'base.child'}, {replace: true});
-      return router.promise;
-    })
-    .then(() => {
-      expect(onChangeError).not.toHaveBeenCalled();
-      expect(router.views.length).toBe(1);
-      expect(onChangeSuccess).not.toHaveBeenCalled();
-    });
+  // Drop the events of the initial navigation to "base".
+  onChangeSuccess.mockClear();
+  router.go({name: 'base.child'}, {replace: true});
+  await act(() => router.promise);
+  expect(onChangeError).not.toHaveBeenCalled();
+  expect(router.views.length).toBe(1);
+  expect(onChangeSuccess).not.toHaveBeenCalled();
 });
 
-test('Register the router view after the route was dispatched.', () => {
+test('Register the router view after the route was dispatched.', async () => {
   const onChangeError = jest.fn(() => {});
   const onChangeSuccess = jest.fn(() => {});
   router.listen('ChangeError', onChangeError);
   router.listen('ChangeSuccess', onChangeSuccess);
-  renderer.create(<RouterView>Loading</RouterView>);
+  render(<RouterView>Loading</RouterView>);
+  await act(() => router.promise);
 
-  return router.promise
-    .then(() => {
-      // Drop the events of the initial navigation to "base".
-      onChangeSuccess.mockClear();
-      router.go({name: 'base.child'}, {replace: true});
-      return router.promise;
-    })
-    .then(() => {
-      // The nested view registers late and picks the pending route up.
-      const nested = renderer.create(<RouterView>Nested loading</RouterView>);
-      return router.promise.then(() => {
-        expect(onChangeError).not.toHaveBeenCalled();
-        expect(onChangeSuccess).toHaveBeenCalled();
-        expect(router.views.length).toBe(2);
-        expect(router.views[1].name).toBe('base.child');
-        expect(nested.toJSON()).toMatchSnapshot();
-      });
-    });
+  // Drop the events of the initial navigation to "base".
+  onChangeSuccess.mockClear();
+  router.go({name: 'base.child'}, {replace: true});
+  await act(() => router.promise);
+
+  // The nested view registers late and picks the pending route up.
+  const nested = render(<RouterView>Nested loading</RouterView>);
+  await act(() => router.promise);
+  expect(onChangeError).not.toHaveBeenCalled();
+  expect(onChangeSuccess).toHaveBeenCalled();
+  expect(router.views.length).toBe(2);
+  expect(router.views[1].name).toBe('base.child');
+  expect(nested.asFragment()).toMatchSnapshot();
 });
