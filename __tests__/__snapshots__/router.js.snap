@@ -160,9 +160,11 @@ exports[`Go to a page. 1`] = `
 `;
 
 exports[`Go to a page. 2`] = `
-<div>
-  Login
-</div>
+<DocumentFragment>
+  <div>
+    Login
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Reload the page. 1`] = `
@@ -211,33 +213,43 @@ exports[`Reload the page. 1`] = `
 `;
 
 exports[`Render the error component when reload with error. 1`] = `
-<div>
-  Error
-</div>
+<DocumentFragment>
+  <div>
+    Error
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Render the error component when the history was changed with error. 1`] = `
-<div>
-  Error
-</div>
+<DocumentFragment>
+  <div>
+    Error
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Render the error component when the router was started with error. 1`] = `
-<div>
-  Error
-</div>
+<DocumentFragment>
+  <div>
+    Error
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Render the error page without the error component. 1`] = `
-<div>
-  Home
-</div>
+<DocumentFragment>
+  <div>
+    Home
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Render the error page. 1`] = `
-<div>
-  Error
-</div>
+<DocumentFragment>
+  <div>
+    Error
+  </div>
+</DocumentFragment>
 `;
 
 exports[`Start dispatch routes. 1`] = `
@@ -270,7 +282,9 @@ exports[`Start dispatch routes. 1`] = `
 `;
 
 exports[`Start dispatch routes. 2`] = `
-<div>
-  Home
-</div>
+<DocumentFragment>
+  <div>
+    Home
+  </div>
+</DocumentFragment>
 `;

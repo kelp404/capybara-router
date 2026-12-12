@@ -1,6 +1,6 @@
 const history = require('history');
 const React = require('react');
-const renderer = require('react-test-renderer');
+const {render, act} = require('@testing-library/react');
 const {Router, RouterView} = require('../../');
 
 let router;
@@ -8,16 +8,17 @@ beforeEach(() => {
   router = new Router({
     history: history.createMemoryHistory({initialEntries: ['/']}),
     routes: [
-      {name: 'home', uri: '/'},
+      {name: 'home', uri: '/', component: () => <div>Home</div>},
     ],
   });
   router.start();
 });
 
-test('RouterView component render.', () => {
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  const tree = component.toJSON();
-  expect(tree).toMatchSnapshot();
+test('RouterView component render.', async () => {
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  expect(asFragment()).toMatchSnapshot();
+  // Let the router dispatch the home route before the view is unmounted.
+  await act(() => router.promise);
 });
 
 test('RouterView component render with a child component.', () => {
@@ -32,17 +33,18 @@ test('RouterView component render with a child component.', () => {
   router.registerRouterView = jest.fn(view => {
     routerView = view;
   });
-  const component = renderer.create(<RouterView>Loading</RouterView>);
-  routerView.dispatch({
-    route: {component: Child},
-    props: {className: 'head'},
+  const {asFragment} = render(<RouterView>Loading</RouterView>);
+  act(() => {
+    routerView.dispatch({
+      route: {component: Child},
+      props: {className: 'head'},
+    });
   });
-  const tree = component.toJSON();
-  expect(tree).toMatchSnapshot();
+  expect(asFragment()).toMatchSnapshot();
 });
 
 test('RouterView component will call router.registerRouterView() on the mount event.', () => {
   router.registerRouterView = jest.fn(() => {});
-  renderer.create(<RouterView>Loading</RouterView>);
+  render(<RouterView>Loading</RouterView>);
   expect(router.registerRouterView).toHaveBeenCalled();
 });
